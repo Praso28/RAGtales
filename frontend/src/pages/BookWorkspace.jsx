@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Routes, Route, Navigate, useParams, useLocation, useNavigate } from 'react-router-dom';
 import { useAppStore } from '../store/useAppStore';
-import { apiClient } from '../services/api';
+import { apiClient, API_BASE_URL } from '../services/api';
 import BookContextForm from '../components/BookContext/BookContextForm';
 import OutlineGenerator from '../components/Outline/OutlineGenerator';
 import ChapterEditor from '../components/Chapter/ChapterEditor';
@@ -188,12 +188,9 @@ export default function BookWorkspace() {
     setExportingFormat(exportKey);
 
     const token = localStorage.getItem('pensive_token') || '';
-    let url = '';
-    if (type === 'chapter') {
-      url = `http://127.0.0.1:8080/api/v1/projects/${activeProject.id}/export/chapter/${activeChapter.id}/${format}`;
-    } else {
-      url = `http://127.0.0.1:8080/api/v1/projects/${activeProject.id}/export/book/${format}`;
-    }
+    const url = type === 'chapter'
+      ? `${API_BASE_URL}/api/v1/projects/${activeProject.id}/export/chapter/${activeChapter.id}/${format}`
+      : `${API_BASE_URL}/api/v1/projects/${activeProject.id}/export/book/${format}`;
 
     try {
       const response = await fetch(url, {

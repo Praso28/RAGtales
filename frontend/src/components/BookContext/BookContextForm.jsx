@@ -71,6 +71,16 @@ export default function BookContextForm() {
     }
   }, [bookContext]);
 
+  const refreshFlags = async () => {
+    if (!activeProject || !backendConnected) return;
+    try {
+      const flags = await apiClient.getBookContextFlags(activeProject.id);
+      setContextFlags(flags);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
   // ── Load initial context from backend ──
   useEffect(() => {
     if (!activeProject || !backendConnected) return;
@@ -86,16 +96,6 @@ export default function BookContextForm() {
     })();
     refreshFlags();
   }, [activeProject]);
-
-  const refreshFlags = async () => {
-    if (!activeProject || !backendConnected) return;
-    try {
-      const flags = await apiClient.getBookContextFlags(activeProject.id);
-      setContextFlags(flags);
-    } catch (e) {
-      console.error(e);
-    }
-  };
 
   const handleChange = (e) => {
     const { name, value } = e.target;

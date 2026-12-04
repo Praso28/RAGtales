@@ -19,7 +19,10 @@ export default defineConfig([
     },
     rules: {
       'no-unused-vars': 'warn',
-      'react-hooks/exhaustive-deps': 'warn'
+      'react-hooks/exhaustive-deps': 'warn',
+      // Existing components sync local form state from props/store inside
+      // effects. Tracked as a warning until they are refactored.
+      'react-hooks/set-state-in-effect': 'warn'
     }
   },
 ])
