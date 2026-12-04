@@ -1,6 +1,6 @@
 # RAGtales: AI-Assisted Book Writing with RAG
 
-![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white) ![React](https://img.shields.io/badge/React_19-61DAFB?logo=react&logoColor=black) ![ChromaDB](https://img.shields.io/badge/ChromaDB-vector_store-orange) ![License](https://img.shields.io/badge/License-Apache_2.0-blue)
+[![CI](https://github.com/Praso28/RAGtales/actions/workflows/ci.yml/badge.svg)](https://github.com/Praso28/RAGtales/actions/workflows/ci.yml) ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white) ![React](https://img.shields.io/badge/React_19-61DAFB?logo=react&logoColor=black) ![ChromaDB](https://img.shields.io/badge/ChromaDB-vector_store-orange) ![License](https://img.shields.io/badge/License-Apache_2.0-blue)
 
 RAGtales turns an author's own research documents into a book. You upload sources, it indexes them for retrieval, and it drafts outlines and chapters grounded in that material, which you then refine section by section in a chat-style editor.
 
@@ -60,7 +60,7 @@ cd backend
 python -m venv .venv
 source .venv/bin/activate  # On Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8000
+uvicorn app.main:app --reload --port 8080  # the frontend expects the API on 8080
 ```
 
 #### 2. Frontend (React)
@@ -69,6 +69,33 @@ cd frontend
 npm install
 npm run dev
 ```
+
+### Running the tests
+
+```bash
+cd backend
+pip install -r requirements.txt -r requirements-dev.txt
+python -m pytest -q
+```
+
+The suite runs against a throwaway SQLite database and covers config validation, auth, and per-user data isolation. CI runs it plus the frontend lint and build on every pull request.
+
+## 🔐 Configuration & Deployment
+
+All settings are environment variables; see [`.env.example`](.env.example) for the full list.
+
+| Variable | Purpose |
+| :--- | :--- |
+| `DATABASE_URL` | PostgreSQL (`postgresql+asyncpg://…`) or SQLite (`sqlite+aiosqlite:///…`) |
+| `SECRET_KEY` | Signs login tokens. **Required in production**: the API refuses to start with the default or a key under 32 characters |
+| `ENVIRONMENT` | `production` enables the check above (automatic on Render) |
+| `CORS_ORIGINS` | Comma-separated frontend origins allowed to call the API |
+| `LLM_PROVIDER` + key | `phi4`, `gemini`, `openai` or `ollama` |
+| `MAX_UPLOAD_MB` | Per-file upload limit (default 20 MB; PDF, DOCX, TXT, EPUB accepted) |
+
+**Backend (Render)**: `render.yaml` defines the Docker service, generates a random `SECRET_KEY` on first deploy and health-checks `/health`. Set `DATABASE_URL`, `CORS_ORIGINS` and your LLM key in the dashboard. Run `alembic upgrade head` against the database once before first use.
+
+**Frontend (Vercel)**: deploy `frontend/` and set `VITE_API_URL` to the backend URL.
 
 ## 🛡️ Future Roadmap
 

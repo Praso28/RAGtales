@@ -6,6 +6,9 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.api.endpoints import router as api_router
 from app.core.logger import LoggingMiddleware
+import logging
+
+logger = logging.getLogger(__name__)
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -19,11 +22,7 @@ app.add_middleware(LoggingMiddleware)
 # Set all CORS enabled origins
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173", 
-        "http://localhost:3000",
-        "https://frontend-eight-eosin-72.vercel.app"
-    ],
+    allow_origins=settings.cors_origins_list,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -39,7 +38,7 @@ async def health_check(db: AsyncSession = Depends(get_db)):
         await db.execute(text("SELECT 1"))
         db_status = "connected"
     except Exception as e:
-        print(f"Database health check failed: {e}")
+        logger.error("Database health check failed: %s", e)
         
     return {
         "status": "ok" if db_status == "connected" else "degraded",

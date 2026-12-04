@@ -2,6 +2,23 @@ import { useAppStore } from '../store/useAppStore';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8080';
 
+// FastAPI returns `detail` as a string for HTTPException and as a list of
+// validation errors for 422 responses; turn either into a readable message.
+const formatErrorDetail = (detail, fallback) => {
+  if (!detail) return fallback;
+  if (typeof detail === 'string') return detail;
+  if (Array.isArray(detail)) {
+    return detail
+      .map((d) => {
+        const field = Array.isArray(d.loc) ? d.loc[d.loc.length - 1] : '';
+        const msg = (d.msg || '').replace(/^Value error, /, '');
+        return field ? `${field}: ${msg}` : msg;
+      })
+      .join('; ');
+  }
+  return fallback;
+};
+
 const getHeaders = (isJson = true) => {
   const headers = {};
   if (isJson) {
@@ -24,7 +41,7 @@ export const apiClient = {
     });
     if (!response.ok) {
       const err = await response.json();
-      throw new Error(err.detail || 'Login failed');
+      throw new Error(formatErrorDetail(err.detail, 'Login failed'));
     }
     return await response.json();
   },
@@ -37,7 +54,7 @@ export const apiClient = {
     });
     if (!response.ok) {
       const err = await response.json();
-      throw new Error(err.detail || 'Registration failed');
+      throw new Error(formatErrorDetail(err.detail, 'Registration failed'));
     }
     return await response.json();
   },

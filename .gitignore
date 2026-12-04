@@ -39,3 +39,6 @@ frontend/dist/
 *.njsproj
 *.sln
 *.swp
+
+# Generated QA run output (backend/qa_suite.py)
+backend/qa_results/
