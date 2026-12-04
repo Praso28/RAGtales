@@ -22,6 +22,19 @@ from app.core.cache import invalidate_project_cache, cache_response
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
+
+async def _get_owned_chapter(project_id: uuid.UUID, chapter_id: uuid.UUID, db: AsyncSession, user: User) -> Chapter:
+    """Return the chapter only if its project belongs to the current user."""
+    result = await db.execute(
+        select(Chapter)
+        .join(Project, Project.id == Chapter.project_id)
+        .filter(Chapter.id == chapter_id, Chapter.project_id == project_id, Project.user_id == user.id)
+    )
+    chapter = result.scalar_one_or_none()
+    if not chapter:
+        raise HTTPException(status_code=404, detail="Chapter not found")
+    return chapter
+
 class ChapterCreate(BaseModel):
     title: str
     content: Optional[str] = ""
@@ -66,7 +79,7 @@ async def list_chapters(
     current_user: User = Depends(get_current_user)
 ):
     proj_result = await db.execute(
-        select(Project).filter(Project.id == project_id, (Project.user_id == current_user.id) | (Project.user_id == None))
+        select(Project).filter(Project.id == project_id, Project.user_id == current_user.id)
     )
     if not proj_result.scalar_one_or_none():
         raise HTTPException(status_code=404, detail="Project not found")
@@ -84,7 +97,7 @@ async def create_chapter(
     current_user: User = Depends(get_current_user)
 ):
     proj_result = await db.execute(
-        select(Project).filter(Project.id == project_id, (Project.user_id == current_user.id) | (Project.user_id == None))
+        select(Project).filter(Project.id == project_id, Project.user_id == current_user.id)
     )
     if not proj_result.scalar_one_or_none():
         raise HTTPException(status_code=404, detail="Project not found")
@@ -110,12 +123,7 @@ async def get_chapter(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    result = await db.execute(
-        select(Chapter).filter(Chapter.id == chapter_id, Chapter.project_id == project_id)
-    )
-    chapter = result.scalar_one_or_none()
-    if not chapter:
-        raise HTTPException(status_code=404, detail="Chapter not found")
+    chapter = await _get_owned_chapter(project_id, chapter_id, db, current_user)
     return chapter
 
 @router.put("/projects/{project_id}/chapters/{chapter_id}")
@@ -126,12 +134,7 @@ async def update_chapter(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    result = await db.execute(
-        select(Chapter).filter(Chapter.id == chapter_id, Chapter.project_id == project_id)
-    )
-    chapter = result.scalar_one_or_none()
-    if not chapter:
-        raise HTTPException(status_code=404, detail="Chapter not found")
+    chapter = await _get_owned_chapter(project_id, chapter_id, db, current_user)
         
     update_data = req.dict(exclude_unset=True)
     for k, v in update_data.items():
@@ -150,12 +153,7 @@ async def delete_chapter(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    result = await db.execute(
-        select(Chapter).filter(Chapter.id == chapter_id, Chapter.project_id == project_id)
-    )
-    chapter = result.scalar_one_or_none()
-    if not chapter:
-        raise HTTPException(status_code=404, detail="Chapter not found")
+    chapter = await _get_owned_chapter(project_id, chapter_id, db, current_user)
         
     await db.delete(chapter)
     await db.commit()
@@ -380,7 +378,7 @@ async def generate_chapter_quick(
 ):
     # 1. Load project and chapter
     proj_result = await db.execute(
-        select(Project).filter(Project.id == project_id, (Project.user_id == current_user.id) | (Project.user_id == None))
+        select(Project).filter(Project.id == project_id, Project.user_id == current_user.id)
     )
     project = proj_result.scalar_one_or_none()
     if not project:
@@ -475,7 +473,7 @@ async def generate_chapter_stream(
     current_user: User = Depends(get_current_user)
 ):
     proj_result = await db.execute(
-        select(Project).filter(Project.id == project_id, (Project.user_id == current_user.id) | (Project.user_id == None))
+        select(Project).filter(Project.id == project_id, Project.user_id == current_user.id)
     )
     project = proj_result.scalar_one_or_none()
     if not project:
@@ -581,7 +579,7 @@ async def generate_guided_start(
     current_user: User = Depends(get_current_user)
 ):
     proj_result = await db.execute(
-        select(Project).filter(Project.id == project_id, (Project.user_id == current_user.id) | (Project.user_id == None))
+        select(Project).filter(Project.id == project_id, Project.user_id == current_user.id)
     )
     project = proj_result.scalar_one_or_none()
     if not project:
@@ -617,7 +615,7 @@ async def generate_guided_answer(
     current_user: User = Depends(get_current_user)
 ):
     proj_result = await db.execute(
-        select(Project).filter(Project.id == project_id, (Project.user_id == current_user.id) | (Project.user_id == None))
+        select(Project).filter(Project.id == project_id, Project.user_id == current_user.id)
     )
     project = proj_result.scalar_one_or_none()
     if not project:
@@ -667,7 +665,7 @@ async def generate_guided_finish(
     current_user: User = Depends(get_current_user)
 ):
     proj_result = await db.execute(
-        select(Project).filter(Project.id == project_id, (Project.user_id == current_user.id) | (Project.user_id == None))
+        select(Project).filter(Project.id == project_id, Project.user_id == current_user.id)
     )
     project = proj_result.scalar_one_or_none()
     if not project:
@@ -769,17 +767,12 @@ async def check_chapter_originality(
     current_user: User = Depends(get_current_user)
 ):
     proj_result = await db.execute(
-        select(Project).filter(Project.id == project_id, (Project.user_id == current_user.id) | (Project.user_id == None))
+        select(Project).filter(Project.id == project_id, Project.user_id == current_user.id)
     )
     if not proj_result.scalar_one_or_none():
         raise HTTPException(status_code=404, detail="Project not found or unauthorized")
 
-    result = await db.execute(
-        select(Chapter).filter(Chapter.id == chapter_id, Chapter.project_id == project_id)
-    )
-    chapter = result.scalar_one_or_none()
-    if not chapter:
-        raise HTTPException(status_code=404, detail="Chapter not found")
+    chapter = await _get_owned_chapter(project_id, chapter_id, db, current_user)
         
     report = await check_originality(str(project_id), chapter.content, db)
     chapter.originality_score = report
@@ -799,17 +792,12 @@ async def refine_chapter(
     current_user: User = Depends(get_current_user)
 ):
     proj_result = await db.execute(
-        select(Project).filter(Project.id == project_id, (Project.user_id == current_user.id) | (Project.user_id == None))
+        select(Project).filter(Project.id == project_id, Project.user_id == current_user.id)
     )
     if not proj_result.scalar_one_or_none():
         raise HTTPException(status_code=404, detail="Project not found or unauthorized")
 
-    result = await db.execute(
-        select(Chapter).filter(Chapter.id == chapter_id, Chapter.project_id == project_id)
-    )
-    chapter = result.scalar_one_or_none()
-    if not chapter:
-        raise HTTPException(status_code=404, detail="Chapter not found")
+    chapter = await _get_owned_chapter(project_id, chapter_id, db, current_user)
         
     humanized_text, originality_report = await humanize_and_audit(str(project_id), chapter.content, db)
     chapter.content = humanized_text
@@ -833,7 +821,7 @@ async def reject_chapter_draft(
 ):
     # Verify project
     proj_result = await db.execute(
-        select(Project).filter(Project.id == project_id, (Project.user_id == current_user.id) | (Project.user_id == None))
+        select(Project).filter(Project.id == project_id, Project.user_id == current_user.id)
     )
     if not proj_result.scalar_one_or_none():
         raise HTTPException(status_code=404, detail="Project not found or unauthorized")

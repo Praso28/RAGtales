@@ -9,12 +9,15 @@ from app.core.database import get_db, AsyncSessionLocal
 from app.models.project import Project, Document, User
 from app.schemas.document import DocumentResponse
 from app.core.auth import get_current_user
+from app.core.config import settings
 from app.services.storage import get_storage_provider
 from app.services.parser import extract_text
 from app.services.rag_service import index_document, delete_document_vectors
 from app.core.cache import invalidate_project_cache
 
 router = APIRouter()
+
+ALLOWED_UPLOAD_EXTENSIONS = {".pdf", ".docx", ".txt", ".epub"}
 
 async def process_and_index_document(project_id: uuid.UUID, doc_id: uuid.UUID, file_path: str, bucket: str):
     """Background task to extract text and index in the correct ChromaDB bucket."""
@@ -50,7 +53,7 @@ async def list_documents(
     current_user: User = Depends(get_current_user)
 ):
     proj_result = await db.execute(
-        select(Project).filter(Project.id == project_id, (Project.user_id == current_user.id) | (Project.user_id == None))
+        select(Project).filter(Project.id == project_id, Project.user_id == current_user.id)
     )
     if not proj_result.scalar_one_or_none():
         raise HTTPException(status_code=404, detail="Project not found")
@@ -71,7 +74,7 @@ async def upload_document(
     current_user: User = Depends(get_current_user)
 ):
     proj_result = await db.execute(
-        select(Project).filter(Project.id == project_id, (Project.user_id == current_user.id) | (Project.user_id == None))
+        select(Project).filter(Project.id == project_id, Project.user_id == current_user.id)
     )
     if not proj_result.scalar_one_or_none():
         raise HTTPException(status_code=404, detail="Project not found")
@@ -90,12 +93,20 @@ async def upload_document(
 
     # Save file using StorageProvider
     file_id = uuid.uuid4()
-    file_ext = os.path.splitext(file.filename)[1]
+    file_ext = os.path.splitext(file.filename or "")[1].lower()
+    if file_ext not in ALLOWED_UPLOAD_EXTENSIONS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported file type. Allowed: {', '.join(sorted(ALLOWED_UPLOAD_EXTENSIONS))}",
+        )
     safe_filename = f"{file_id}{file_ext}"
-    
-    content = await file.read()
+
+    max_bytes = settings.MAX_UPLOAD_MB * 1024 * 1024
+    content = await file.read(max_bytes + 1)
     if len(content) == 0:
         raise HTTPException(status_code=400, detail="File content is empty")
+    if len(content) > max_bytes:
+        raise HTTPException(status_code=413, detail=f"File exceeds {settings.MAX_UPLOAD_MB} MB limit")
 
     try:
         storage = get_storage_provider()
@@ -135,7 +146,7 @@ async def delete_document(
     current_user: User = Depends(get_current_user)
 ):
     proj_result = await db.execute(
-        select(Project).filter(Project.id == project_id, (Project.user_id == current_user.id) | (Project.user_id == None))
+        select(Project).filter(Project.id == project_id, Project.user_id == current_user.id)
     )
     if not proj_result.scalar_one_or_none():
         raise HTTPException(status_code=404, detail="Project not found or unauthorized")

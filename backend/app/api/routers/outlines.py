@@ -31,7 +31,7 @@ async def get_outline(
 ):
     # Verify project
     proj_result = await db.execute(
-        select(Project).filter(Project.id == project_id, (Project.user_id == current_user.id) | (Project.user_id == None))
+        select(Project).filter(Project.id == project_id, Project.user_id == current_user.id)
     )
     if not proj_result.scalar_one_or_none():
         raise HTTPException(status_code=404, detail="Project not found")
@@ -57,7 +57,7 @@ async def generate_outline(
 ):
     # 1. Load project and context
     proj_result = await db.execute(
-        select(Project).filter(Project.id == project_id, (Project.user_id == current_user.id) | (Project.user_id == None))
+        select(Project).filter(Project.id == project_id, Project.user_id == current_user.id)
     )
     project = proj_result.scalar_one_or_none()
     if not project:
@@ -201,7 +201,7 @@ async def update_outline(
 ):
     # Verify project
     proj_result = await db.execute(
-        select(Project).filter(Project.id == project_id, (Project.user_id == current_user.id) | (Project.user_id == None))
+        select(Project).filter(Project.id == project_id, Project.user_id == current_user.id)
     )
     if not proj_result.scalar_one_or_none():
         raise HTTPException(status_code=404, detail="Project not found")
@@ -241,7 +241,7 @@ async def reject_outline(
 ):
     # Verify project
     proj_result = await db.execute(
-        select(Project).filter(Project.id == project_id, (Project.user_id == current_user.id) | (Project.user_id == None))
+        select(Project).filter(Project.id == project_id, Project.user_id == current_user.id)
     )
     if not proj_result.scalar_one_or_none():
         raise HTTPException(status_code=404, detail="Project not found")
