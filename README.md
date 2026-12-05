@@ -4,6 +4,8 @@
 
 RAGtales turns an author's own research documents into a book. You upload sources, it indexes them for retrieval, and it drafts outlines and chapters grounded in that material, which you then refine section by section in a chat-style editor.
 
+**Live demo:** https://frontend-eight-eosin-72.vercel.app (backend on Render's free tier, so the first request after idle can take about a minute)
+
 ## 🚀 Key Features
 
 - **RAG over your own sources**: upload PDF and DOCX files; they are parsed (`pypdf`, `python-docx`), chunked, embedded locally with Sentence-Transformers (`all-MiniLM-L6-v2`) and stored in **ChromaDB** for similarity search.
