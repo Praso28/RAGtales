@@ -26,7 +26,7 @@ async def create_chat_session(
     current_user: User = Depends(get_current_user)
 ):
     proj_result = await db.execute(
-        select(Project).filter(Project.id == project_id, (Project.user_id == current_user.id) | (Project.user_id == None))
+        select(Project).filter(Project.id == project_id, Project.user_id == current_user.id)
     )
     if not proj_result.scalar_one_or_none():
         raise HTTPException(status_code=404, detail="Project not found or unauthorized")
@@ -52,7 +52,7 @@ async def list_chat_sessions(
     current_user: User = Depends(get_current_user)
 ):
     proj_result = await db.execute(
-        select(Project).filter(Project.id == project_id, (Project.user_id == current_user.id) | (Project.user_id == None))
+        select(Project).filter(Project.id == project_id, Project.user_id == current_user.id)
     )
     if not proj_result.scalar_one_or_none():
         raise HTTPException(status_code=404, detail="Project not found or unauthorized")
@@ -76,7 +76,7 @@ async def list_chat_messages(
     current_user: User = Depends(get_current_user)
 ):
     proj_result = await db.execute(
-        select(Project).filter(Project.id == project_id, (Project.user_id == current_user.id) | (Project.user_id == None))
+        select(Project).filter(Project.id == project_id, Project.user_id == current_user.id)
     )
     if not proj_result.scalar_one_or_none():
         raise HTTPException(status_code=404, detail="Project not found or unauthorized")
@@ -119,7 +119,7 @@ async def send_chat_message(
     current_user: User = Depends(get_current_user)
 ):
     proj_result = await db.execute(
-        select(Project).filter(Project.id == project_id, (Project.user_id == current_user.id) | (Project.user_id == None))
+        select(Project).filter(Project.id == project_id, Project.user_id == current_user.id)
     )
     if not proj_result.scalar_one_or_none():
         raise HTTPException(status_code=404, detail="Project not found or unauthorized")

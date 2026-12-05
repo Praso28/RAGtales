@@ -3,7 +3,6 @@ import uuid
 from typing import List, Dict, Any
 import chromadb
 from chromadb.config import Settings as ChromaSettings
-from sentence_transformers import SentenceTransformer
 
 from app.core.config import settings
 from app.core.cache import cache_rag
@@ -17,6 +16,7 @@ def get_embedding_model():
         try:
             print("Loading SentenceTransformer model 'all-MiniLM-L6-v2' locally...")
             os.environ["HF_HOME"] = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "temp", "hf_cache")
+            from sentence_transformers import SentenceTransformer  # heavy import, deferred until first use
             embedding_model = SentenceTransformer('all-MiniLM-L6-v2')
             print("SentenceTransformer loaded successfully.")
         except Exception as e:

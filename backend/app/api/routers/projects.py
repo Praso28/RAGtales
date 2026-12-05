@@ -72,7 +72,7 @@ async def delete_project(
     current_user: User = Depends(get_current_user)
 ):
     proj_result = await db.execute(
-        select(Project).filter(Project.id == project_id, (Project.user_id == current_user.id) | (Project.user_id == None))
+        select(Project).filter(Project.id == project_id, Project.user_id == current_user.id)
     )
     project = proj_result.scalar_one_or_none()
     if not project:
@@ -90,7 +90,7 @@ async def list_projects(
 ):
     result = await db.execute(
         select(Project)
-        .filter((Project.user_id == current_user.id) | (Project.user_id == None))
+        .filter(Project.user_id == current_user.id)
         .order_by(Project.created_at.desc())
     )
     return result.scalars().all()
@@ -102,7 +102,7 @@ async def get_project(
     current_user: User = Depends(get_current_user)
 ):
     proj_result = await db.execute(
-        select(Project).filter(Project.id == project_id, (Project.user_id == current_user.id) | (Project.user_id == None))
+        select(Project).filter(Project.id == project_id, Project.user_id == current_user.id)
     )
     project = proj_result.scalar_one_or_none()
     if not project:
@@ -116,7 +116,7 @@ async def get_book_context(
     current_user: User = Depends(get_current_user)
 ):
     proj_result = await db.execute(
-        select(Project).filter(Project.id == project_id, (Project.user_id == current_user.id) | (Project.user_id == None))
+        select(Project).filter(Project.id == project_id, Project.user_id == current_user.id)
     )
     project = proj_result.scalar_one_or_none()
     if not project:
@@ -133,7 +133,7 @@ async def update_book_context(
     current_user: User = Depends(get_current_user)
 ):
     proj_result = await db.execute(
-        select(Project).filter(Project.id == project_id, (Project.user_id == current_user.id) | (Project.user_id == None))
+        select(Project).filter(Project.id == project_id, Project.user_id == current_user.id)
     )
     project = proj_result.scalar_one_or_none()
     if not project:
@@ -169,7 +169,7 @@ async def get_book_context_flags(
     Returns warnings list for UI flags.
     """
     proj_result = await db.execute(
-        select(Project).filter(Project.id == project_id, (Project.user_id == current_user.id) | (Project.user_id == None))
+        select(Project).filter(Project.id == project_id, Project.user_id == current_user.id)
     )
     project = proj_result.scalar_one_or_none()
     if not project:
@@ -231,7 +231,7 @@ async def get_project_style_profile(
     current_user: User = Depends(get_current_user)
 ):
     proj_result = await db.execute(
-        select(Project).filter(Project.id == project_id, (Project.user_id == current_user.id) | (Project.user_id == None))
+        select(Project).filter(Project.id == project_id, Project.user_id == current_user.id)
     )
     if not proj_result.scalar_one_or_none():
         raise HTTPException(status_code=404, detail="Project not found or unauthorized")
@@ -274,7 +274,7 @@ async def list_drafts(
     current_user: User = Depends(get_current_user)
 ):
     proj_result = await db.execute(
-        select(Project).filter(Project.id == project_id, (Project.user_id == current_user.id) | (Project.user_id == None))
+        select(Project).filter(Project.id == project_id, Project.user_id == current_user.id)
     )
     if not proj_result.scalar_one_or_none():
         raise HTTPException(status_code=404, detail="Project not found or unauthorized")
@@ -291,7 +291,7 @@ async def create_manual_draft(
     current_user: User = Depends(get_current_user)
 ):
     proj_result = await db.execute(
-        select(Project).filter(Project.id == project_id, (Project.user_id == current_user.id) | (Project.user_id == None))
+        select(Project).filter(Project.id == project_id, Project.user_id == current_user.id)
     )
     if not proj_result.scalar_one_or_none():
         raise HTTPException(status_code=404, detail="Project not found or unauthorized")
@@ -316,7 +316,7 @@ async def update_draft(
     current_user: User = Depends(get_current_user)
 ):
     proj_result = await db.execute(
-        select(Project).filter(Project.id == project_id, (Project.user_id == current_user.id) | (Project.user_id == None))
+        select(Project).filter(Project.id == project_id, Project.user_id == current_user.id)
     )
     if not proj_result.scalar_one_or_none():
         raise HTTPException(status_code=404, detail="Project not found or unauthorized")
@@ -343,7 +343,7 @@ async def delete_draft(
     current_user: User = Depends(get_current_user)
 ):
     proj_result = await db.execute(
-        select(Project).filter(Project.id == project_id, (Project.user_id == current_user.id) | (Project.user_id == None))
+        select(Project).filter(Project.id == project_id, Project.user_id == current_user.id)
     )
     if not proj_result.scalar_one_or_none():
         raise HTTPException(status_code=404, detail="Project not found or unauthorized")
@@ -368,7 +368,7 @@ async def check_draft_originality(
     current_user: User = Depends(get_current_user)
 ):
     proj_result = await db.execute(
-        select(Project).filter(Project.id == project_id, (Project.user_id == current_user.id) | (Project.user_id == None))
+        select(Project).filter(Project.id == project_id, Project.user_id == current_user.id)
     )
     if not proj_result.scalar_one_or_none():
         raise HTTPException(status_code=404, detail="Project not found or unauthorized")
@@ -390,7 +390,7 @@ async def get_project_stats(
     current_user: User = Depends(get_current_user)
 ):
     proj_result = await db.execute(
-        select(Project).filter(Project.id == project_id, (Project.user_id == current_user.id) | (Project.user_id == None))
+        select(Project).filter(Project.id == project_id, Project.user_id == current_user.id)
     )
     project = proj_result.scalar_one_or_none()
     if not project:

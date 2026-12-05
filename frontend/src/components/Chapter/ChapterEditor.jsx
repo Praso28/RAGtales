@@ -64,36 +64,6 @@ export default function ChapterEditor() {
     }
   }, [activeChapter?.id]);
 
-  // Auto-save every 30 seconds
-  useEffect(() => {
-    if (!activeChapter || !backendConnected) return;
-    const interval = setInterval(() => { handleSave(true); }, 30000);
-    return () => clearInterval(interval);
-  }, [activeChapter, title, content]);
-
-  // Handle global save & generate events from shortcuts
-  useEffect(() => {
-    const onSaveEvent = () => handleSave(false);
-    const onGenerateEvent = () => {
-      if (editorMode === 'quick') {
-        handleQuickGenerate();
-      } else if (editorMode === 'guided') {
-        if (guidedDone) {
-          handleFinishGuided();
-        } else {
-          handleAnswerSubmit();
-        }
-      }
-    };
-
-    document.addEventListener('save-chapter', onSaveEvent);
-    document.addEventListener('generate-chapter', onGenerateEvent);
-
-    return () => {
-      document.removeEventListener('save-chapter', onSaveEvent);
-      document.removeEventListener('generate-chapter', onGenerateEvent);
-    };
-  }, [editorMode, guidedDone, title, content, promptInput, tone, audience, activeChapter, activeProject, backendConnected]);
 
   const handleSave = async (silent = false) => {
     if (!activeProject || !activeChapter || !backendConnected) return;
@@ -335,6 +305,38 @@ export default function ChapterEditor() {
       }
     });
   };
+
+  // Effects below reference the handlers above, so they are declared after them.
+  // Auto-save every 30 seconds
+  useEffect(() => {
+    if (!activeChapter || !backendConnected) return;
+    const interval = setInterval(() => { handleSave(true); }, 30000);
+    return () => clearInterval(interval);
+  }, [activeChapter, title, content]);
+
+  // Handle global save & generate events from shortcuts
+  useEffect(() => {
+    const onSaveEvent = () => handleSave(false);
+    const onGenerateEvent = () => {
+      if (editorMode === 'quick') {
+        handleQuickGenerate();
+      } else if (editorMode === 'guided') {
+        if (guidedDone) {
+          handleFinishGuided();
+        } else {
+          handleAnswerSubmit();
+        }
+      }
+    };
+
+    document.addEventListener('save-chapter', onSaveEvent);
+    document.addEventListener('generate-chapter', onGenerateEvent);
+
+    return () => {
+      document.removeEventListener('save-chapter', onSaveEvent);
+      document.removeEventListener('generate-chapter', onGenerateEvent);
+    };
+  }, [editorMode, guidedDone, title, content, promptInput, tone, audience, activeChapter, activeProject, backendConnected]);
 
   if (!activeChapter) {
     return (

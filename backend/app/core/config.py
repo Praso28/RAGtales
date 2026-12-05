@@ -1,11 +1,27 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from pydantic import field_validator
-from typing import Optional, Any
+import os
+import logging
+from pydantic import field_validator, model_validator
+from typing import List, Optional, Any
+
+logger = logging.getLogger(__name__)
+
+INSECURE_DEFAULT_SECRET_KEY = "default_secret_key_change_in_production"
 
 class Settings(BaseSettings):
     PROJECT_NAME: str = "Pensive RAG System"
     VERSION: str = "1.0.0"
     API_V1_STR: str = "/api/v1"
+
+    # "production" enforces a real SECRET_KEY. Render sets RENDER=true on every
+    # service, so deployments there count as production unless overridden.
+    ENVIRONMENT: str = "production" if os.getenv("RENDER") else "development"
+
+    # Comma-separated list of origins allowed to call the API from a browser.
+    CORS_ORIGINS: str = "http://localhost:5173,http://localhost:3000,https://frontend-eight-eosin-72.vercel.app"
+
+    # Upload limits
+    MAX_UPLOAD_MB: int = 20
     
     # Database
     POSTGRES_USER: Optional[str] = "postgres"
@@ -28,7 +44,7 @@ class Settings(BaseSettings):
     CHROMA_PORT: int = 8000
     
     # Security
-    SECRET_KEY: str = "default_secret_key_change_in_production"
+    SECRET_KEY: str = INSECURE_DEFAULT_SECRET_KEY
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     
@@ -48,6 +64,22 @@ class Settings(BaseSettings):
     HUMANIZER_API_KEY: Optional[str] = None
     HUMANIZER_API_URL: Optional[str] = None
     
+    @property
+    def cors_origins_list(self) -> List[str]:
+        return [o.strip().rstrip("/") for o in self.CORS_ORIGINS.split(",") if o.strip()]
+
+    @model_validator(mode="after")
+    def check_secret_key(self) -> "Settings":
+        insecure = self.SECRET_KEY == INSECURE_DEFAULT_SECRET_KEY or len(self.SECRET_KEY) < 32
+        if insecure:
+            if self.ENVIRONMENT.lower() == "production":
+                raise ValueError(
+                    "SECRET_KEY must be set to a random value of at least 32 characters in production "
+                    "(e.g. `python -c \"import secrets; print(secrets.token_urlsafe(48))\"`)."
+                )
+            logger.warning("Using an insecure SECRET_KEY; set SECRET_KEY before deploying.")
+        return self
+
     model_config = SettingsConfigDict(
         env_file="../.env",
         env_file_encoding="utf-8",

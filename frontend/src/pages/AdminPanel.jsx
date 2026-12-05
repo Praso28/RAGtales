@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAppStore } from '../store/useAppStore';
-import { apiClient } from '../services/api';
+import { apiClient, API_BASE_URL } from '../services/api';
 import { 
   ShieldAlert, Loader, RefreshCw, 
   Settings, Users, History, Database, Download, LogOut
@@ -120,9 +120,28 @@ export default function AdminPanel() {
     }
   };
 
-  const handleDownloadBackup = (filename) => {
+  // The API authenticates with a Bearer header, so fetch the file and hand it
+  // to the browser as a blob instead of opening a URL with the token in it.
+  const handleDownloadBackup = async (filename) => {
     const token = localStorage.getItem('pensive_token') || '';
-    window.open(`http://127.0.0.1:8080/api/v1/monitoring/backups/${filename}?token=${token}`, '_blank');
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/api/v1/monitoring/backups/${encodeURIComponent(filename)}`,
+        { headers: { 'Authorization': `Bearer ${token}` } }
+      );
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = objectUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(objectUrl);
+    } catch (error) {
+      addToast("Backup download failed: " + error.message, "error");
+    }
   };
 
   // Switch tabs
