@@ -56,7 +56,7 @@ export default function AuthPage() {
           <div style={{ background: '#3b82f6', width: '48px', height: '48px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px auto', boxShadow: '0 0 15px rgba(59, 130, 246, 0.4)' }}>
             <Database size={24} color="#ffffff" />
           </div>
-          <h2>Pensive</h2>
+          <h2>RAGtales</h2>
           <p style={{ color: 'var(--on-surface-variant)', fontSize: '0.9rem', marginTop: '8px', fontWeight: '500' }}>
             Your AI-powered writing companion
           </p>
