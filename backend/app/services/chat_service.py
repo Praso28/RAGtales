@@ -66,7 +66,7 @@ async def generate_chat_response(
     # System system instructions
     context_str = "\n\n---\n\n".join(context_chunks) if context_chunks else "No source materials found matching the query."
     system_prompt = (
-        "You are 'Pensive Assistant', an intelligent, helpful RAG writing companion. "
+        "You are 'RAGtales Assistant', an intelligent, helpful RAG writing companion. "
         "Your goal is to answer the user's questions accurately based on the provided project documents. "
         "Always cite your sources and stick to the facts in the context when possible.\n\n"
         f"Available Context from Project Documents:\n{context_str}\n\n"

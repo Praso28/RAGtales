@@ -9,7 +9,7 @@ logger = logging.getLogger(__name__)
 INSECURE_DEFAULT_SECRET_KEY = "default_secret_key_change_in_production"
 
 class Settings(BaseSettings):
-    PROJECT_NAME: str = "Pensive RAG System"
+    PROJECT_NAME: str = "RAGtales RAG System"
     VERSION: str = "1.0.0"
     API_V1_STR: str = "/api/v1"
 
